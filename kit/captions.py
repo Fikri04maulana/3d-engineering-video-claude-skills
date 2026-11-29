@@ -144,7 +144,9 @@ def caption(frame, t):
 def frames_from(src):
     """PIL RGB frames from a folder of f_00001.png ... or from a video file (a clean master)."""
     if os.path.isdir(src):
-        for f in range(1, LAST + 1): yield Image.open(os.path.join(src, f'f_{f:05d}.png')).convert('RGB')
+        for f in range(1, LAST + 1):                                # frames rendered smaller (free CPU render) are scaled up to 1080x1920
+            im = Image.open(os.path.join(src, f'f_{f:05d}.png')).convert('RGB')
+            yield im if im.size == (W, H) else im.resize((W, H), Image.LANCZOS)
         return
     tag = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=color_space', '-of', 'csv=p=0', src], capture_output=True, text=True).stdout.strip()
     m = os.environ.get('IN_MATRIX') or {'bt709': 'bt709', 'smpte170m': 'bt601', 'bt470bg': 'bt601'}.get(tag, 'bt709')
