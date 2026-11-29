@@ -17,7 +17,7 @@ while k < N:
     if not os.path.exists(p) or (k + 1 < N and not all(os.path.exists(os.path.join(d, f'f_{j:05d}.png')) for j in range(k + 2, min(N, k + 7) + 1))): break
     try: im = Image.open(p).convert('RGB'); a = np.asarray(im)
     except Exception as ex: print('unreadable', p, ex); break
-    bl.append(int((a.sum(axis=2, dtype=np.uint16) < 12).sum())); new.append(np.asarray(im.reduce(10))); k += 1
+    bl.append(int((a.sum(axis=2, dtype=np.uint16) < 12).sum())); new.append(np.asarray(im.reduce(10) if im.size == (W * 10, H * 10) else im.resize((W, H), Image.BOX)))   # smaller CPU renders: same thumbnail size; k += 1
 if new: th = np.concatenate([th, np.stack(new)]); np.save(pre + '_th.npy', th); np.save(pre + '_bl.npy', np.array(bl))
 x = th.astype(np.float32); n = len(x); bl = np.array(bl, dtype=float); print('frames analysed:', n)
 if n < 3: sys.exit()
