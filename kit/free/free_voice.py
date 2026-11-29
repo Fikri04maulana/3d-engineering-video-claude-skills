@@ -44,9 +44,13 @@ def syl(w): return max(len(re.findall(r'[aeiouy]+' if A.lang == 'en' else r'[aiu
 
 # ---------------------------------------------------------------- engines: text -> (audio file, [(word, start_s, end_s)] or None)
 def tts_edge(text, out):
-    import edge_tts
+    import edge_tts, ssl
+    import edge_tts.communicate as ec
+    ca = os.environ.get('SSL_CERT_FILE') or os.environ.get('REQUESTS_CA_BUNDLE')   # workspaces behind a TLS proxy use their own CA bundle
+    if ca and os.path.exists(ca): ec._SSL_CTX = ssl.create_default_context(cafile=ca)
+    proxy = os.environ.get('HTTPS_PROXY') or os.environ.get('https_proxy') or None  # aiohttp ignores the proxy variables unless told
     async def run():
-        c = edge_tts.Communicate(text, VOICE, rate=A.rate, boundary='WordBoundary'); b = []
+        c = edge_tts.Communicate(text, VOICE, rate=A.rate, boundary='WordBoundary', proxy=proxy); b = []
         with open(out, 'wb') as f:
             async for ch in c.stream():
                 if ch['type'] == 'audio': f.write(ch['data'])
