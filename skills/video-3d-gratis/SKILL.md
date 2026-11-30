@@ -27,7 +27,7 @@ Reply to the user in the language they write in, in plain words: they may be a b
    [ -f ~/kit/free/free_voice.py ] || { rm -rf ~/3dv-repo ~/kit; git clone --depth 1 -b versi-gratis "$REPO" ~/3dv-repo && cp -r ~/3dv-repo/kit ~/kit; }
    cat ~/kit/VERSION
    ```
-2. Tools: `python3 -c "import bpy, PIL, numpy; print(bpy.app.version_string)"` and `ffmpeg -version`. If `bpy` is missing: `pip install --break-system-packages bpy==5.3.0 pillow numpy` (needs Python 3.13, about 1 GB; if the system Python is not 3.13, make a venv with a 3.13 interpreter and use it as `PY`). Then `pip install edge-tts gTTS`. `bash ~/kit/selftest.sh` checks the render chain (3 to 10 minutes).
+2. Tools: `python3 -c "import bpy, PIL, numpy; print(bpy.app.version_string)"` and `ffmpeg -version`. If `bpy` is missing: `pip install --break-system-packages bpy==5.3.0 pillow numpy` (needs Python 3.13, about 1 GB; if the system Python is not 3.13, make a venv with a 3.13 interpreter and use it as `PY`). Then `pip install edge-tts gTTS`. If the user will record their own voice: `pip install faster-whisper "av<16"` (newer `av` breaks faster-whisper 1.2). `bash ~/kit/selftest.sh` checks the render chain (3 to 10 minutes).
 3. Check the voice: in a scratch folder, write a one-line `script.txt` (`S01|Halo, ini uji suara.`) and run `python3 ~/kit/free/free_voice.py`. It prints which engine worked. If edge and gtts both fail with a connection error, the workspace blocks those hosts: tell the user they can allow `speech.platform.bing.com` (and `translate.google.com`) in the network settings of their Claude workspace or environment, or accept the robotic offline voice (`apt install espeak-ng`). Do not continue on espeak without telling them how it sounds.
 4. Read `~/kit/GUIDE.md` one section at a time when you reach the step it covers (sections 1, 2 and 4 apply as written; sections 3 and 5 are about the paid route). Example jobs are in `~/3dv-repo/examples/`.
 5. Job folder: `mkdir -p ~/jobs/videoNN && cp ~/kit/job.env.example ~/jobs/videoNN/job.env`, fill in `NAME`, `SCENE`, `LANG_CODE`, `CAPTION_STYLE`, then `bash ~/kit/newjob.sh ~/jobs/videoNN`. `newjob.sh` also copies `free_voice.py` and `render_cpu.sh` into the job.
@@ -52,6 +52,16 @@ bash vo_final.sh
 ```
 
 It writes `vo_proc.wav` and `words.json` in the kit's format. Each script line is spoken separately and joined with a 0.28 s pause, so line starts are exact. With edge-tts, word times are real; with the other engines they are shared out by syllables inside each line, which is fine for captions but too rough to hang an exact visual cue on a word in the middle of a long line (cue on line starts instead). Check the printed duration against the plan; if it is much longer, propose cuts or `--rate`. Offer the user `vo_proc.wav` to listen to before the scene work if the voice is new to them. Once you start the scene, do not regenerate the voice: timings would change.
+
+### Own voice (the user records the narration)
+
+The most natural free option. Give the user the final `script.txt` as plain sentences to read, with these tips: a quiet room, phone 20 to 30 cm from the mouth, read every line exactly as written (numbers as words), a short pause between lines, and record again rather than fix a slip. Any common format works (m4a, mp3, wav, ogg, opus). When the file arrives:
+
+```bash
+bash own_voice.sh <recording> [target_seconds]       # tidies pauses and loudness, then times every word against script.txt
+```
+
+It runs `vo_prep.py`, `asr.py` and `align.py` from the kit, then `vo_final.sh`. The first run downloads the Whisper model from huggingface.co (about 500 MB): if the download is refused, the workspace needs `huggingface.co` and its download host (for example `us.aws.cdn.hf.co`) allowed. Check the output: `diff` lists words heard differently (a spelling difference is fine; a skipped or misread word means the recording differs from the script: ask for that line again or change the script to match), and "words that span a pause" must be empty. Give `target_seconds` only to speed a slow reading up (at most 1.10x).
 
 ## 4. Scene and previews (free)
 
