@@ -56,7 +56,11 @@ def tts_edge(text, out):
                 if ch['type'] == 'audio': f.write(ch['data'])
                 elif ch['type'] == 'WordBoundary': b.append((ch['text'], ch['offset'] / 1e7, (ch['offset'] + ch['duration']) / 1e7))
         return b
-    return out, asyncio.run(run())
+    for attempt in range(8):                       # the free service sometimes answers with no audio: wait and try again
+        try: return out, asyncio.run(run())
+        except Exception as ex:
+            if attempt == 7 or 'NoAudioReceived' not in type(ex).__name__: raise
+            import time; time.sleep(3 * (attempt + 1)); print('  edge: no audio, retrying')
 def tts_gtts(text, out):
     from gtts import gTTS
     gTTS(text, lang=A.lang).save(out); return out, None
